@@ -11,6 +11,7 @@ Facts about Hermes that its guide leaves out, read from its source:
   - ``handle_tool_call`` must return a JSON string;
   - ``prefetch`` runs on a background thread and is abandoned after 8 seconds;
   - shortening a chat can give it a new session id (``on_session_switch``, reason "compression");
+  - keys are read with ``get_secret``, never ``os.environ`` (plugin catalog rule 11);
   - a provider that advertises checkpoint API 2 promises that ``on_pre_compress`` either saved
     the messages or raised, because Hermes can be set to shorten a chat only once that is done.
 """
@@ -19,11 +20,11 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from agent.memory_provider import MemoryProvider, RecallStatus
+from agent.secret_scope import get_secret
 
 from cortexlayer import CortexClient
 from cortexlayer.client import API_KEY_ENV
@@ -71,7 +72,7 @@ class CortexLayerProvider(MemoryProvider):
     # --- lifecycle ---------------------------------------------------------
 
     def is_available(self) -> bool:
-        return bool(os.environ.get(API_KEY_ENV))
+        return bool(get_secret(API_KEY_ENV))
 
     def unavailable_reason(self) -> str:
         if self.is_available():
@@ -99,7 +100,16 @@ class CortexLayerProvider(MemoryProvider):
 
     def _build_client(self, *, timeout: float, max_retries: int) -> CortexClient:
         """Separate so that tests can point it at another server."""
-        return CortexClient(timeout=timeout, max_retries=max_retries)
+        return CortexClient(self._api_key(), timeout=timeout, max_retries=max_retries)
+
+    @staticmethod
+    def _api_key() -> str:
+        """The key of the agent being served. One Hermes can run several agents, each with its
+        own key, and a client given no key would look in the environment they all share."""
+        key = get_secret(API_KEY_ENV)
+        if not key:
+            raise CortexConfigError(f"{API_KEY_ENV} is not set")
+        return key
 
     def on_session_switch(self, new_session_id: str, *, parent_session_id: str = "",
                           reset: bool = False, rewound: bool = False, **kwargs: Any) -> None:

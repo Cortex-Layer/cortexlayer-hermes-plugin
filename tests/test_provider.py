@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 import cortexlayer_hermes_plugin as plugin
+from agent import secret_scope
 from agent.memory_manager import MemoryManager
 from cortexlayer import CortexClient
 from fake_server import FakeServer
@@ -50,6 +51,26 @@ def test_available_only_with_a_key(monkeypatch):
     monkeypatch.setenv("CORTEX_API_KEY", "ctx_test")
     assert plugin.CortexLayerProvider().is_available()
     assert plugin.CortexLayerProvider().unavailable_reason() == ""
+
+
+def test_the_key_is_the_one_of_the_agent_being_served(monkeypatch, tmp_path):
+    monkeypatch.setenv("CORTEX_API_KEY", "ctx_shared")
+    monkeypatch.setattr(secret_scope, "scope", {"CORTEX_API_KEY": "ctx_mine"})
+    provider = plugin.CortexLayerProvider()
+    provider.initialize("session-1", hermes_home=str(tmp_path))
+    for client in (provider._client, provider._recall_client):
+        assert client._headers()["Authorization"] == "Bearer ctx_mine"
+    provider.shutdown()
+
+
+def test_another_agents_key_is_never_used(monkeypatch, tmp_path):
+    monkeypatch.setenv("CORTEX_API_KEY", "ctx_shared")
+    monkeypatch.setattr(secret_scope, "scope", {})
+    provider = plugin.CortexLayerProvider()
+    assert not provider.is_available()
+    provider.initialize("session-1", hermes_home=str(tmp_path))
+    assert "error" in call(provider, "library_list")
+    provider.shutdown()
 
 
 def test_initialize_requires_hermes_home(server):

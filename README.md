@@ -33,6 +33,26 @@ In the setup, select `cortexlayer` and give:
 To run a checkout of this repo, copy `plugins/memory/cortexlayer/` to
 `$HERMES_HOME/plugins/cortexlayer/`. Hermes finds a provider by the directory's name, so keep it.
 
+## Upgrading from 0.1
+
+Version 0.1 kept a memory of each chat. The plugin no longer has memory: it works with the files in
+your libraries instead.
+
+```
+hermes plugins update cortexlayer
+hermes memory setup
+```
+
+- **Your API key is kept.** In the setup, press Enter to leave it as it is. The setup is only
+  needed to choose a library for session notes; recall and the tools work without it.
+- **Chats are no longer saved after every reply.** See [Session notes](#session-notes).
+- **The tools changed.** `memory_add`, `memory_retrieve`, `memory_update`, `memory_delete` and
+  `memory_relink` are gone. If your own prompts name them, use `library_write`, `library_search`
+  and the other `library_` tools.
+- **Memories saved by 0.1 stay in your account**, but the plugin does not read them. To keep them as
+  a file, sign in at [app.cortexlayer.net](https://app.cortexlayer.net), open your account and
+  choose to download your memories.
+
 ## Session notes
 
 Each chat gets one note a day, such as `Session notes/2027-01-31 1a2b3c4d.md`. It holds what you
@@ -50,6 +70,12 @@ Hermes replies as usual, without sections from your files, and tools answer with
 session note cannot be saved, Hermes still shortens the chat and is told that the note is missing.
 If you set Hermes to shorten chats only after they are saved, it keeps the full chat instead; that
 setting needs a library for session notes. Runs started by a schedule do not use the plugin.
+
+## What is sent to CortexLayer
+
+The plugin talks to `api.cortexlayer.net` over HTTPS with your API key, and to nothing else. It sends
+the start of each message (up to 1,000 characters) to search your files, what the agent passes to
+the tools, and session notes if you chose a library for them. It has no telemetry.
 
 ## Development
 
