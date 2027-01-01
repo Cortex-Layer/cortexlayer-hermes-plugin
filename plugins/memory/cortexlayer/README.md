@@ -1,5 +1,4 @@
-# cortex memory provider
+# CortexLayer for Hermes
 
-CortexLayer memory, wired into Hermes' automatic per-turn prefetch/sync. See the
-[repo README](../../../README.md) for install, configuration (`default_user_id`), and the
-design decisions this implementation follows (task 0088).
+Your agent finds and keeps notes in your CortexLayer libraries. See the
+[repo README](../../../README.md) for installation, settings and what is saved.

@@ -11,18 +11,13 @@ ROOT = Path(__file__).resolve().parent.parent
 # time.
 sys.path.insert(0, str(ROOT / "tests" / "stub_hermes"))
 
-# Load the plugin module WITHOUT putting plugins/memory/ on sys.path. Its
-# directory is literally named `cortexlayer` (task 0088's later fix — the
-# on-disk directory name is Hermes' actual activation key, confirmed live),
-# same as the real `cortexlayer` pip package this plugin itself imports
-# (`from cortexlayer import CortexClient`) — a bare `sys.path.insert` here
-# would shadow that package with the plugin's own directory and break the
-# plugin's own internal import. The real Hermes loader avoids exactly this
-# by dynamically constructing a namespaced module
-# (`_hermes_user_memory.<name>` via importlib.util.module_from_spec) instead
-# of touching sys.path; mirror that here.
-_plugin_path = ROOT / "plugins" / "memory" / "cortexlayer" / "__init__.py"
-_spec = importlib.util.spec_from_file_location("cortexlayer_hermes_plugin", _plugin_path)
+# Load the plugin the way Hermes does: as a package under a name of its own, never through
+# sys.path. Its directory is called `cortexlayer` (Hermes finds a provider by directory name),
+# so putting its parent on sys.path would hide the `cortexlayer` package it imports.
+_plugin_dir = ROOT / "plugins" / "memory" / "cortexlayer"
+_spec = importlib.util.spec_from_file_location(
+    "cortexlayer_hermes_plugin", _plugin_dir / "__init__.py",
+    submodule_search_locations=[str(_plugin_dir)])
 _module = importlib.util.module_from_spec(_spec)
 sys.modules["cortexlayer_hermes_plugin"] = _module
 _spec.loader.exec_module(_module)

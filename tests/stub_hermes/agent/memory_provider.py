@@ -24,8 +24,14 @@ class RecallStatus:
     glyph: str = "\U0001f9e0"
 
 
+def is_trivial_prompt(text: Optional[str]) -> bool:
+    """A short stand-in for the real one, which knows more words."""
+    return (text or "").strip().lower() in {"", "ok", "yes", "thanks"}
+
+
 class MemoryProvider:
     name: str = ""
+    pre_compress_checkpoint_api_version = 1
 
     def is_available(self) -> bool:
         raise NotImplementedError

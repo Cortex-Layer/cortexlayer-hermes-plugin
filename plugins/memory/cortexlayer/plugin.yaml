@@ -1,12 +1,10 @@
 name: cortexlayer
 version: 0.1.1
 description: >
-  CortexLayer memory provider — linked-page memory with link-expansion
-  retrieval, wired into Hermes' automatic per-turn prefetch/sync instead of
-  the generic MCP tool registration (see cortex-backend's mcp_server.py for
-  that separate integration path).
+  Your agent finds and keeps notes in your CortexLayer libraries: matching sections are added
+  before each reply, tools read and write files, and long chats can be added to a dated note
+  before Hermes shortens them.
 hooks:
-  - on_session_end
   - on_pre_compress
 pip_dependencies:
-  - cortexlayer>=0.1.2,<0.3
+  - cortexlayer>=0.1.5,<0.3

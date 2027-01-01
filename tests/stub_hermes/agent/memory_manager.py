@@ -37,6 +37,14 @@ class MemoryManager:
         for p in self._providers:
             p.on_session_end(messages)
 
+    def on_pre_compress(self, messages: list, *, require_checkpoint: bool = False) -> str:
+        capable = [p for p in self._providers if p.pre_compress_checkpoint_api_version >= 2]
+        if require_checkpoint and not capable:
+            raise RuntimeError("no provider can checkpoint")
+        return "\n\n".join(filter(None, (
+            p.on_pre_compress(messages, require_checkpoint=require_checkpoint) if p in capable
+            else p.on_pre_compress(messages) for p in self._providers)))
+
     def shutdown_all(self) -> None:
         for p in self._providers:
             p.shutdown()
